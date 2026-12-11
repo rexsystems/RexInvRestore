@@ -1,0 +1,343 @@
+# RexInvRestore configuration
+# Messages and item text accept MiniMessage, legacy & codes, &#RRGGBB, and #RRGGBB.
+# Inserted values such as player names are literal. Color belongs in the template.
+# Reload updates this file with any missing keys. It never touches your backups.
+
+config-version: 1
+
+storage:
+  # sqlite or mysql. A change here needs a restart.
+  type: sqlite
+  # Put in front of every table name. Handy when several servers share one MySQL database.
+  table-prefix: "rexinv_"
+  sqlite:
+    file: backups.db
+  mysql:
+    host: localhost
+    port: 3306
+    database: minecraft
+    username: root
+    password: ""
+    use-ssl: false
+    # Extra JDBC options, joined with &.
+    properties: "useUnicode=true&characterEncoding=utf8&autoReconnect=true"
+
+backups:
+  # When a backup is taken. manual is /rir save. pre-restore is the copy of a player's
+  # current items taken right before a restore overwrites them, so a wrong restore can be undone.
+  causes:
+    death: true
+    quit: true
+    join: false
+    world-change: true
+    timer: true
+    shutdown: true
+    manual: true
+    pre-restore: true
+  # Minutes between timer backups of every online player.
+  timer-minutes: 10
+  # Skip a timer backup when the player's items have not changed since their last backup.
+  timer-skip-unchanged: true
+  # Skip automatic backups when the inventory, armor and offhand are all empty.
+  # Death backups and manual backups ignore this.
+  skip-empty: true
+  # Also store the ender chest in every backup.
+  ender-chest: true
+  # No automatic backups are taken in these worlds. Manual backups still work.
+  disabled-worlds: []
+
+retention:
+  # Backups older than this many days are deleted. 0 keeps them forever.
+  max-age-days: 14
+  # How many backups of each cause are kept per player. Older ones are deleted first. 0 means no limit.
+  max-per-player:
+    death: 30
+    quit: 10
+    join: 5
+    world-change: 10
+    timer: 12
+    shutdown: 5
+    manual: 25
+    pre-restore: 10
+  # Minutes between age cleanups.
+  cleanup-interval-minutes: 30
+
+restore:
+  # When the player is offline, queue the restore and apply it when they next join.
+  queue-offline: true
+  # Tell the player when staff restore something for them.
+  notify-player: true
+  # Restoring the inventory also restores the XP level stored in the backup.
+  inventory-includes-xp: false
+  sound:
+    enabled: true
+    sound: minecraft:entity.player.levelup
+    volume: 1.0
+    pitch: 1.2
+
+format:
+  # Java date pattern used in menus and messages.
+  date: "dd.MM.yyyy HH:mm:ss"
+  # Time zone id such as Europe/Bucharest. Empty uses the server's zone.
+  time-zone: ""
+
+# Shown wherever a cause is named.
+cause-names:
+  death: "Death"
+  quit: "Quit"
+  join: "Join"
+  world-change: "World change"
+  timer: "Timer"
+  shutdown: "Shutdown"
+  manual: "Manual"
+  pre-restore: "Before restore"
+
+gui:
+  # Lore lines that contain a placeholder with no value are left out, for example {death-message} after a quit.
+  browser:
+    title: "<dark_gray>Backups <dark_gray>» <white>{player}"
+    # How many backups the browser reads per player.
+    max-entries: 500
+    cause-icons:
+      death: SKELETON_SKULL
+      quit: OAK_DOOR
+      join: LIME_DYE
+      world-change: ENDER_PEARL
+      timer: CLOCK
+      shutdown: REDSTONE_BLOCK
+      manual: WRITABLE_BOOK
+      pre-restore: CHEST
+    entry:
+      name: "<#f75634>#{id} <white>{cause}"
+      lore:
+        - "<gray>Date: <white>{date}"
+        - "<gray>Age: <white>{ago} ago"
+        - "<gray>World: <white>{world} <dark_gray>({x}, {y}, {z})"
+        - "<gray>Items: <white>{items} <dark_gray>| <gray>Level: <white>{level}"
+        - "<gray>Ender chest: <white>{ender}"
+        - "<gray>Death: <white>{death-message}"
+        - "{restored}"
+        - ""
+        - "<#f75634>Click <gray>to open the preview"
+    filler:
+      material: BLACK_STAINED_GLASS_PANE
+      name: " "
+    previous:
+      slot: 45
+      material: ARROW
+      name: "<white>Previous page"
+      lore:
+        - "<gray>Page <white>{page}<gray>/<white>{pages}"
+    next:
+      slot: 53
+      material: ARROW
+      name: "<white>Next page"
+      lore:
+        - "<gray>Page <white>{page}<gray>/<white>{pages}"
+    filter:
+      slot: 47
+      material: HOPPER
+      name: "<white>Filter: <#f75634>{filter}"
+      lore:
+        - "<gray>Left-click for the next cause"
+        - "<gray>Right-click to show all"
+    info:
+      slot: 49
+      material: PLAYER_HEAD
+      name: "<#f75634>{player}"
+      lore:
+        - "<gray>Backups: <white>{total}"
+        - "<gray>Shown: <white>{shown}"
+        - "<gray>Status: <white>{status}"
+    refresh:
+      slot: 51
+      material: SUNFLOWER
+      name: "<white>Refresh"
+      lore:
+        - "<gray>Read the list again"
+    empty:
+      slot: 22
+      material: BARRIER
+      name: "<red>No backups"
+      lore:
+        - "<gray>Nothing matches this filter."
+  preview:
+    title: "<dark_gray>#{id} <dark_gray>» <white>{player} <dark_gray>» <white>{cause}"
+    filler:
+      material: GRAY_STAINED_GLASS_PANE
+      name: " "
+    # Shown in empty armor and offhand slots.
+    empty-equipment:
+      material: LIGHT_GRAY_STAINED_GLASS_PANE
+      helmet: "<gray>No helmet"
+      chestplate: "<gray>No chestplate"
+      leggings: "<gray>No leggings"
+      boots: "<gray>No boots"
+      offhand: "<gray>Empty offhand"
+    # Added under every backed up item when the viewer may take copies.
+    take-hint: "<#f75634>Click <gray>to take a copy"
+    back:
+      slot: 45
+      material: ARROW
+      name: "<white>Back"
+      lore:
+        - "<gray>Return to the list"
+    info:
+      slot: 46
+      material: PAPER
+      name: "<#f75634>Backup #{id}"
+      lore:
+        - "<gray>Player: <white>{player}"
+        - "<gray>Cause: <white>{cause}"
+        - "<gray>Date: <white>{date} <dark_gray>({ago} ago)"
+        - "<gray>World: <white>{world} <dark_gray>({x}, {y}, {z})"
+        - "<gray>Health: <white>{health} <dark_gray>| <gray>Food: <white>{food}"
+        - "<gray>Level: <white>{level}"
+        - "<gray>Death: <white>{death-message}"
+        - "{restored}"
+    restore:
+      slot: 47
+      material: LIME_CONCRETE
+      name: "<green>Restore inventory"
+      lore:
+        - "<gray>Replaces {player}'s inventory, armor"
+        - "<gray>and offhand with this backup."
+        - "<gray>Their current items are backed up first."
+        - ""
+        - "<#f75634>Shift-click <gray>to confirm"
+    give:
+      slot: 48
+      material: HOPPER_MINECART
+      name: "<aqua>Give items"
+      lore:
+        - "<gray>Adds this backup's items to what"
+        - "<gray>{player} has now. Extra items drop at their feet."
+        - ""
+        - "<#f75634>Shift-click <gray>to confirm"
+    xp:
+      slot: 49
+      material: EXPERIENCE_BOTTLE
+      name: "<yellow>Restore XP"
+      lore:
+        - "<gray>Sets {player} to level <white>{level}<gray>."
+        - ""
+        - "<#f75634>Click <gray>to restore"
+    ender:
+      slot: 50
+      material: ENDER_CHEST
+      name: "<light_purple>Ender chest"
+      lore:
+        - "<gray>Open the ender chest from this backup."
+    ender-missing:
+      slot: 50
+      material: GRAY_DYE
+      name: "<gray>Ender chest"
+      lore:
+        - "<gray>This backup has no ender chest."
+    teleport:
+      slot: 51
+      material: COMPASS
+      name: "<white>Teleport"
+      lore:
+        - "<gray>Go to <white>{world} <dark_gray>({x}, {y}, {z})"
+    take-all:
+      slot: 52
+      material: CHEST_MINECART
+      name: "<gold>Take all"
+      lore:
+        - "<gray>Put copies of every item into your inventory."
+        - "<gray>Extra items drop at your feet."
+    delete:
+      slot: 53
+      material: LAVA_BUCKET
+      name: "<red>Delete backup"
+      lore:
+        - "<gray>Removes this backup for good."
+        - ""
+        - "<#f75634>Shift-click <gray>to confirm"
+  ender:
+    title: "<dark_gray>#{id} <dark_gray>» <white>{player} <dark_gray>» <light_purple>Ender chest"
+    filler:
+      material: GRAY_STAINED_GLASS_PANE
+      name: " "
+    back:
+      slot: 27
+      material: ARROW
+      name: "<white>Back"
+      lore:
+        - "<gray>Return to the preview"
+    restore:
+      slot: 31
+      material: LIME_CONCRETE
+      name: "<green>Restore ender chest"
+      lore:
+        - "<gray>Replaces {player}'s ender chest with this one."
+        - "<gray>Their current items are backed up first."
+        - ""
+        - "<#f75634>Shift-click <gray>to confirm"
+    take-all:
+      slot: 35
+      material: CHEST_MINECART
+      name: "<gold>Take all"
+      lore:
+        - "<gray>Put copies of every item into your inventory."
+
+messages:
+  prefix: "<gray>[<#f75634>RexInvRestore<gray>] "
+  no-permission: "{prefix}<red>You do not have permission to do that."
+  players-only: "{prefix}<red>Only players can do that."
+  reload: "{prefix}<green>Configuration reloaded. Storage changes need a restart."
+  help-header: "{prefix}<white>RexInvRestore <dark_gray>(<white>/rir<dark_gray>, <white>/invrestore<dark_gray>)"
+  help:
+    - "<gray>/rir <player> <dark_gray>- <white>Open a player's backups"
+    - "<gray>/rir view <player> [cause] <dark_gray>- <white>Open a player's backups"
+    - "<gray>/rir save <player|*> <dark_gray>- <white>Take a backup now"
+    - "<gray>/rir restore <player> [id|latest] [inventory|give|ender|xp] <dark_gray>- <white>Restore from a backup"
+    - "<gray>/rir purge <player> confirm <dark_gray>- <white>Delete every backup of a player"
+    - "<gray>/rir reload <dark_gray>- <white>Reload the configuration"
+  usage-view: "{prefix}<gray>Usage: <white>/rir view <player> [cause]"
+  usage-save: "{prefix}<gray>Usage: <white>/rir save <player|*>"
+  usage-restore: "{prefix}<gray>Usage: <white>/rir restore <player> [id|latest] [inventory|give|ender|xp]"
+  usage-purge: "{prefix}<gray>Usage: <white>/rir purge <player> confirm"
+  unknown-player: "{prefix}<red>No player or backups found for <white>{player}<red>."
+  unknown-cause: "{prefix}<red>Unknown cause <white>{cause}<red>."
+  unknown-mode: "{prefix}<red>Unknown restore type <white>{mode}<red>. Use inventory, give, ender or xp."
+  unknown-backup: "{prefix}<red>Backup <white>#{id} <red>was not found."
+  no-backups: "{prefix}<red>{player} has no backups."
+  loading: "{prefix}<gray>Loading backups of <white>{player}<gray>..."
+  saved: "{prefix}<gray>Saved backup <white>#{id} <gray>of <white>{player}<gray>."
+  saved-all: "{prefix}<gray>Saving a backup of <white>{count} <gray>online player(s)."
+  save-offline: "{prefix}<red>{player} must be online to take a backup."
+  save-failed: "{prefix}<red>The backup of {player} could not be saved. Check the console."
+  storage-error: "{prefix}<red>The database could not be read. Check the console."
+  restored: "{prefix}<gray>Restored <white>{what} <gray>of <white>{player} <gray>from backup <white>#{id}<gray>."
+  queued: "{prefix}<white>{player} <gray>is offline. The restore of <white>{what} <gray>from backup <white>#{id} <gray>runs when they join."
+  offline: "{prefix}<red>{player} is offline and restore.queue-offline is off."
+  restored-target: "{prefix}<gray>Your <white>{what} <gray>was restored from a backup by <white>{staff}<gray>."
+  queued-applied: "{prefix}<white>{player} <gray>joined and got <white>{what} <gray>from backup <white>#{id}<gray>, queued by <white>{staff}<gray>."
+  no-ender: "{prefix}<red>That backup has no ender chest."
+  taken: "{prefix}<gray>Put <white>{amount} <gray>item(s) in your inventory."
+  taken-dropped: "{prefix}<gray>Your inventory was full, so <white>{amount} <gray>item(s) dropped at your feet."
+  teleported: "{prefix}<gray>Teleported to backup <white>#{id}<gray>."
+  teleport-failed: "{prefix}<red>World <white>{world} <red>is not loaded."
+  deleted: "{prefix}<gray>Deleted backup <white>#{id}<gray>."
+  purge-confirm: "{prefix}<gray>This deletes every backup of <white>{player}<gray>. Run <white>/rir purge {player} confirm <gray>to go on."
+  purged: "{prefix}<gray>Deleted <white>{count} <gray>backup(s) of <white>{player}<gray>."
+  # Names used for {what} above.
+  what-inventory: "inventory"
+  what-give: "items"
+  what-ender: "ender chest"
+  what-xp: "XP level"
+  # Placeholders used in menus.
+  restored-yes: "<yellow>Restored by {staff} on {date}"
+  restored-no: ""
+  ender-yes: "yes"
+  ender-no: "no"
+  status-online: "<green>online"
+  status-offline: "<red>offline"
+  filter-all: "All"
+  time-units:
+    days: "d"
+    hours: "h"
+    minutes: "m"
+    seconds: "s"

@@ -1,0 +1,68 @@
+name: RexInvRestore
+version: '${project.version}'
+main: me.rexsystems.rexInvRestore.RexInvRestore
+api-version: '1.21'
+folia-supported: true
+authors: [RexSystems]
+description: Inventory backups with a staff restore menu
+website: https://rexsystems.me
+
+commands:
+  rexinvrestore:
+    description: Browse and restore inventory backups
+    aliases: [rir, invrestore, restoreinv]
+    usage: /rexinvrestore <help|view|save|restore|purge|reload>
+
+permissions:
+  rexinvrestore.view:
+    description: Open the backup browser and preview backups
+    default: op
+  rexinvrestore.restore:
+    description: Replace a player's inventory with a backup
+    default: op
+  rexinvrestore.give:
+    description: Add a backup's items to a player's inventory
+    default: op
+  rexinvrestore.enderchest:
+    description: View and restore backed up ender chests
+    default: op
+  rexinvrestore.xp:
+    description: Restore a backup's experience level
+    default: op
+  rexinvrestore.take:
+    description: Take copies of items out of a backup preview
+    default: op
+  rexinvrestore.teleport:
+    description: Teleport to where a backup was taken
+    default: op
+  rexinvrestore.delete:
+    description: Delete a single backup
+    default: op
+  rexinvrestore.save:
+    description: Take a manual backup of a player
+    default: op
+  rexinvrestore.purge:
+    description: Delete every backup of a player
+    default: op
+  rexinvrestore.reload:
+    description: Reload RexInvRestore
+    default: op
+  rexinvrestore.notify:
+    description: Get told when a restore you queued for an offline player is applied
+    default: op
+  rexinvrestore.admin:
+    description: Every RexInvRestore permission
+    default: op
+    children:
+      rexinvrestore.view: true
+      rexinvrestore.restore: true
+      rexinvrestore.give: true
+      rexinvrestore.enderchest: true
+      rexinvrestore.xp: true
+      rexinvrestore.take: true
+      rexinvrestore.teleport: true
+      rexinvrestore.delete: true
+      rexinvrestore.save: true
+      rexinvrestore.purge: true
+      rexinvrestore.reload: true
+      rexinvrestore.notify: true
