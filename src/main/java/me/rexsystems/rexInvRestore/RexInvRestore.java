@@ -10,9 +10,12 @@ import me.rexsystems.rexInvRestore.storage.BackupRepository;
 import me.rexsystems.rexInvRestore.storage.StorageSettings;
 import me.rexsystems.rexInvRestore.util.Messages;
 import org.bukkit.command.PluginCommand;
+import org.bstats.bukkit.Metrics;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class RexInvRestore extends JavaPlugin {
+
+    private static final int BSTATS_PLUGIN_ID = 36000;
 
     private ConfigManager configManager;
     private Messages messages;
@@ -49,6 +52,7 @@ public final class RexInvRestore extends JavaPlugin {
         }
 
         backups.startTasks();
+        new Metrics(this, BSTATS_PLUGIN_ID);
         getLogger().info("RexInvRestore enabled. Storage: " + storage.dialect().name().toLowerCase());
     }
 
