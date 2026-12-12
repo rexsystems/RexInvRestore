@@ -86,6 +86,29 @@ jobs:
           fi
           echo "id=$(jq -r .id project.json)" >> "$GITHUB_OUTPUT"
 
+      - name: Set icon and AI disclosure
+        run: |
+          SLUG=${{ steps.project.outputs.id }}
+          if [ -f .github/icon.png ] && [ "$(jq -r '.icon_url // ""' project.json)" = "" ]; then
+            CODE=$(curl -s -o icon.json -w '%{http_code}' -X PATCH "$API/project/$SLUG/icon?ext=png" \
+              -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" -H "Content-Type: image/png" \
+              --data-binary @.github/icon.png)
+            if [ "$CODE" != "204" ]; then
+              echo "::error::Setting icon failed (HTTP $CODE)"; cat icon.json; exit 1
+            fi
+            echo "Icon set."
+          else
+            echo "Icon already set, skipping."
+          fi
+          # Same disclosure as the other Rex projects: Contains AI-generated content (code, text).
+          CODE=$(curl -s -o disclosure.json -w '%{http_code}' -X PATCH "https://api.modrinth.com/v3/project/$SLUG/disclosures" \
+            -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" -H "Content-Type: application/json" \
+            --data '{"set":[{"type":"ai_content","note":null,"uses":["code","text"]}],"remove":[]}')
+          if [ "$CODE" != "204" ]; then
+            echo "::error::Setting AI disclosure failed (HTTP $CODE)"; cat disclosure.json; exit 1
+          fi
+          echo "AI disclosure set."
+
       - name: Upload version
         run: |
           META=.github/modrinth.json
