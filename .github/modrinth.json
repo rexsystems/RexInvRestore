@@ -1,0 +1,10 @@
+{
+  "title": "RexInvRestore",
+  "slug": "rexinvrestore",
+  "summary": "Inventory backups with a staff restore menu. Saves inventory, armor, ender chest and XP on death, quit and a timer; staff preview and restore in a GUI.",
+  "categories": [
+    "management",
+    "storage"
+  ],
+  "min_game_version": "1.21"
+}

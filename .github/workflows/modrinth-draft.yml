@@ -1,0 +1,122 @@
+name: Modrinth Draft
+
+# Creates the Modrinth project as a DRAFT (if it doesn't exist yet) and uploads the built jar as a version.
+# Never submits the project for review. Needs the MODRINTH_TOKEN secret.
+on:
+  push:
+    branches: [ claude/project-thread-tw86e4 ]
+    paths-ignore:
+      - 'dist/**'
+  workflow_dispatch:
+
+concurrency:
+  group: modrinth-draft-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    name: Create Draft & Upload Version
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      API: https://api.modrinth.com/v2
+      UA: rexsystems/${{ github.event.repository.name }} (github-actions)
+
+    steps:
+      - name: Check token
+        run: |
+          if [ -z "$MODRINTH_TOKEN" ]; then
+            echo "::error::MODRINTH_TOKEN secret is missing. Add it under Settings > Secrets and variables > Actions, then re-run this workflow."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn -B -ntp clean package --no-transfer-progress
+
+      - name: Locate built JAR
+        id: jar
+        run: |
+          JAR=$(ls target/*.jar | grep -v 'original-' | grep -v 'sources' | grep -v 'javadoc' | head -n 1)
+          if [ -z "$JAR" ]; then
+            echo "::error::No JAR found in target/"
+            exit 1
+          fi
+          echo "path=$JAR" >> "$GITHUB_OUTPUT"
+          echo "Built JAR: $JAR"
+
+      - name: Create draft project if missing
+        id: project
+        run: |
+          META=.github/modrinth.json
+          SLUG=$(jq -r .slug "$META")
+          CODE=$(curl -s -o project.json -w '%{http_code}' -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" "$API/project/$SLUG")
+          if [ "$CODE" = "200" ]; then
+            echo "Project $SLUG already exists (status: $(jq -r .status project.json))."
+          elif [ "$CODE" = "404" ]; then
+            jq --rawfile body README.md \
+               --arg src "https://github.com/${{ github.repository }}" \
+               '{slug, title, description: .summary, categories, additional_categories: [],
+                 client_side: "unsupported", server_side: "required",
+                 body: $body, license_id: "AGPL-3.0-only",
+                 source_url: $src, issues_url: ($src + "/issues"),
+                 project_type: "mod", initial_versions: [], is_draft: true}' "$META" > create.json
+            CODE=$(curl -s -o project.json -w '%{http_code}' -X POST "$API/project" \
+              -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" \
+              -F "data=<create.json;type=application/json")
+            if [ "$CODE" != "200" ]; then
+              echo "::error::Creating project failed (HTTP $CODE)"; cat project.json; exit 1
+            fi
+            echo "Created draft project $SLUG."
+          else
+            echo "::error::Looking up project failed (HTTP $CODE)"; cat project.json; exit 1
+          fi
+          echo "id=$(jq -r .id project.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload version
+        run: |
+          META=.github/modrinth.json
+          PROJECT_ID=${{ steps.project.outputs.id }}
+          VERSION=$(grep -oP '(?<=<revision>)[^<]+' pom.xml | head -1)
+          NAME=$(jq -r .title "$META")
+          EXISTS=$(curl -s -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" "$API/project/$PROJECT_ID/version" \
+            | jq --arg v "$VERSION" '[.[] | select(.version_number == $v)] | length')
+          if [ "$EXISTS" != "0" ]; then
+            echo "Version $VERSION is already on Modrinth, nothing to upload."
+            exit 0
+          fi
+          MIN=$(jq -r .min_game_version "$META")
+          curl -s -H "User-Agent: $UA" "$API/tag/game_version" > gv.json
+          jq --arg min "$MIN" '[.[] | select(.version_type == "release")
+               | select((.version | split(".") | map(tonumber? // 0)) >= ($min | split(".") | map(tonumber)))
+               | .version]' gv.json > game_versions.json
+          echo "Game versions: $(jq -c . game_versions.json)"
+          CHANGELOG=$(awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md)
+          [ -z "$CHANGELOG" ] && CHANGELOG="$NAME $VERSION"
+          jq -n --arg pid "$PROJECT_ID" --arg v "$VERSION" --arg name "$NAME $VERSION" --arg cl "$CHANGELOG" \
+                --slurpfile gv game_versions.json \
+             '{project_id: $pid, name: $name, version_number: $v, changelog: $cl,
+               dependencies: [], game_versions: $gv[0], version_type: "release",
+               loaders: ["paper", "purpur", "folia", "bukkit", "spigot"],
+               featured: true, file_parts: ["file"], primary_file: "file"}' > version.json
+          CODE=$(curl -s -o result.json -w '%{http_code}' -X POST "$API/version" \
+            -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" \
+            -F "data=<version.json;type=application/json" \
+            -F "file=@${{ steps.jar.outputs.path }}")
+          if [ "$CODE" != "200" ]; then
+            echo "::error::Uploading version failed (HTTP $CODE)"; cat result.json; exit 1
+          fi
+          echo "Uploaded $NAME $VERSION to the draft project."
