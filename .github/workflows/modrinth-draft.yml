@@ -104,10 +104,14 @@ jobs:
           CODE=$(curl -s -o disclosure.json -w '%{http_code}' -X PATCH "https://api.modrinth.com/v3/project/$SLUG/disclosures" \
             -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" -H "Content-Type: application/json" \
             --data '{"set":[{"type":"ai_content","note":null,"uses":["code","text"]}],"remove":[]}')
-          if [ "$CODE" != "204" ]; then
-            echo "::error::Setting AI disclosure failed (HTTP $CODE)"; cat disclosure.json; exit 1
+          echo "Disclosure PATCH returned HTTP $CODE: $(head -c 500 disclosure.json)"
+          curl -s -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" \
+            "https://api.modrinth.com/v3/project/$SLUG/disclosures" > disclosures.json
+          if jq -e '[.disclosures[]? | select(.type == "ai_content")] | length > 0' disclosures.json > /dev/null; then
+            echo "AI disclosure is on: $(jq -c '[.disclosures[] | {type, uses}]' disclosures.json)"
+          else
+            echo "::error::AI disclosure is not on after setting it (HTTP $CODE)"; cat disclosure.json; cat disclosures.json; exit 1
           fi
-          echo "AI disclosure set."
 
       - name: Upload version
         run: |
