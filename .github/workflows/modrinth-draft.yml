@@ -119,18 +119,27 @@ jobs:
           PROJECT_ID=${{ steps.project.outputs.id }}
           VERSION=$(grep -oP '(?<=<revision>)[^<]+' pom.xml | head -1)
           NAME=$(jq -r .title "$META")
-          EXISTS=$(curl -s -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" "$API/project/$PROJECT_ID/version" \
-            | jq --arg v "$VERSION" '[.[] | select(.version_number == $v)] | length')
-          if [ "$EXISTS" != "0" ]; then
-            echo "Version $VERSION is already on Modrinth, nothing to upload."
-            exit 0
-          fi
           MIN=$(jq -r .min_game_version "$META")
           curl -s -H "User-Agent: $UA" "$API/tag/game_version" > gv.json
           jq --arg min "$MIN" '[.[] | select(.version_type == "release")
                | select((.version | split(".") | map(tonumber? // 0)) >= ($min | split(".") | map(tonumber)))
                | .version]' gv.json > game_versions.json
           echo "Game versions: $(jq -c . game_versions.json)"
+          echo "::notice::Game versions for $NAME $VERSION: $(jq -r 'join(", ")' game_versions.json)"
+          EXISTING=$(curl -s -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" "$API/project/$PROJECT_ID/version" \
+            | jq -r --arg v "$VERSION" '[.[] | select(.version_number == $v)][0].id // ""')
+          if [ -n "$EXISTING" ]; then
+            # Keep the game versions of the existing version up to date (every release from the minimum to the newest).
+            jq -n --slurpfile gv game_versions.json '{game_versions: $gv[0]}' > patch.json
+            CODE=$(curl -s -o patch_result.json -w '%{http_code}' -X PATCH "$API/version/$EXISTING" \
+              -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $UA" -H "Content-Type: application/json" \
+              --data @patch.json)
+            if [ "$CODE" != "204" ] && [ "$CODE" != "200" ]; then
+              echo "::error::Updating game versions failed (HTTP $CODE)"; cat patch_result.json; exit 1
+            fi
+            echo "Version $VERSION is already on Modrinth; game versions updated."
+            exit 0
+          fi
           CHANGELOG=$(awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md)
           [ -z "$CHANGELOG" ] && CHANGELOG="$NAME $VERSION"
           jq -n --arg pid "$PROJECT_ID" --arg v "$VERSION" --arg name "$NAME $VERSION" --arg cl "$CHANGELOG" \
