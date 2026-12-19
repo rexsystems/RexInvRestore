@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/icon.png" alt="RexInvRestore logo" width="128">
+</p>
+
 # RexInvRestore
 
 Inventory backups with a staff restore menu. Every death, quit, world change and timer tick saves the player's inventory, armor, offhand, ender chest and XP. Staff browse the backups in a GUI, preview them slot by slot, and restore or hand out the items.
