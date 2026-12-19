@@ -435,7 +435,7 @@ public final class BackupRepository {
 
     private Driver loadDriver() throws SQLException {
         String[] candidates = settings.dialect() == StorageSettings.Dialect.SQLITE
-                ? new String[]{"me.rexsystems.rexInvRestore.libs.sqlite.JDBC", "org.sqlite.JDBC"}
+                ? new String[]{"org.sqlite.JDBC"}
                 : new String[]{"com.mysql.cj.jdbc.Driver", "com.mysql.jdbc.Driver"};
         SQLException failure = new SQLException("No JDBC driver found for " + settings.dialect().name().toLowerCase());
         for (String name : candidates) {
