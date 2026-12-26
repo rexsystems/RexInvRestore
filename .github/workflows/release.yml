@@ -68,7 +68,7 @@ jobs:
           echo "path=$JAR" >> "$GITHUB_OUTPUT"
           echo "Built JAR: $JAR"
 
-      - name: Publish to GitHub Release & Modrinth
+      - name: Publish to GitHub Release
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           # ---- GitHub Release ----
@@ -78,11 +78,6 @@ jobs:
           github-draft: false
           github-prerelease: false
 
-          # ---- Modrinth ----
-          modrinth-id: rexinvrestore
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          modrinth-featured: true
-          modrinth-unfeature-mode: subset
 
           # ---- Shared metadata ----
           name: RexInvRestore ${{ steps.version.outputs.version }}
