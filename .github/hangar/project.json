@@ -1,0 +1,27 @@
+{
+  "name": "RexInvRestore",
+  "repo": "rexsystems/RexInvRestore",
+  "description": "Inventory backups with a staff restore menu",
+  "category": "admin_tools",
+  "keywords": [
+    "inventory",
+    "backup",
+    "restore",
+    "staff",
+    "rollback"
+  ],
+  "tags": [
+    "SUPPORTS_FOLIA"
+  ],
+  "files": [
+    {
+      "glob": "target/*.jar",
+      "platforms": [
+        "PAPER"
+      ]
+    }
+  ],
+  "min_versions": {
+    "PAPER": "1.21"
+  }
+}
